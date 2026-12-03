@@ -486,3 +486,8 @@ large-orders.json
 **/orders-store.json
 **/orders-store.json.tmp
 secrets.json
+
+# SQLite
+*.db
+*.db-shm
+*.db-wal

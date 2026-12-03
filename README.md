@@ -641,3 +641,51 @@ curl.exe -i "http://localhost:5080/api/orders?page=1&pageSize=20&search=C-001"
 ```powershell
 dotnet test tests/Api.Tests
 ```
+
+## EF Core + SQLite
+
+Для зберігання замовлень використовується SQLite.
+Доступ до бази даних реалізовано в проєкті Infrastructure
+через інтерфейс IOrderStore.
+
+Таблиці Orders та OrderLines пов'язані відношенням 1:N
+з каскадним видаленням.
+
+Файл БД: `src/Api/data/app.db`.
+
+Рядок підключення в appsettings.json:
+
+```json
+"ConnectionStrings": {
+  "AppDb": "Data Source=data/app.db"
+}
+```
+
+### Створення міграції
+
+```powershell
+dotnet ef migrations add InitialCreate --project src/Infrastructure --startup-project src/Api
+```
+
+### Застосування міграцій
+
+```powershell
+dotnet ef database update --project src/Infrastructure --startup-project src/Api
+```
+
+### Скидання бази даних
+
+```powershell
+dotnet ef database drop --force --project src/Infrastructure --startup-project src/Api
+dotnet ef database update --project src/Infrastructure --startup-project src/Api
+```
+
+При скиданні БД усі записи видаляються.
+
+### Запуск API
+
+```powershell
+dotnet run --project src/Api --urls http://localhost:5080
+```
+
+Scalar UI: http://localhost:5080/scalar/v1
