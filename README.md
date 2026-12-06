@@ -65,6 +65,26 @@ CrossApp/
         └── Api.Tests.csproj
 ```
 
+## Архітектура
+
+```text
+Core           - незалежний проєкт
+Infrastructure -> Core
+Api            -> Core, Infrastructure, Contracts
+Cli            -> Core
+Web            -> Contracts, HTTP API
+Contracts      - незалежний проєкт
+Core.Tests     -> Core
+Api.Tests      -> Api
+```
+
+Core містить доменні сутності, бізнес-правила, інтерфейси та сховища для Cli.
+Infrastructure реалізує доступ до бази даних через EF Core та SQLite.
+Api обробляє HTTP-запити та перетворює сутності на DTO.
+Contracts містить спільні DTO для Api та Web.
+Cli працює безпосередньо з Core, а Web отримує дані через HTTP API.
+Загальна сума замовлення обчислюється в Core та передається клієнту через DTO.
+
 ## Сутності
 
 Головна сутність: Order.
@@ -620,7 +640,7 @@ curl.exe -i "http://localhost:5080/api/orders?page=1&pageSize=20&search=C-001"
 
 Для перевірки CRUD використовується Scalar або файл `src/Api/Api.http`.
 
-Сховище `InMemoryOrderStore` зареєстровано в DI як Singleton. OpenAPI та Scalar доступні лише в середовищі Development. CLI залишено без змін.
+Сховище EfOrderStore зареєстровано в DI як Scoped через інтерфейс IOrderStore. Для збереження даних використовується SQLite.
 
 ### Додаткові завдання
 
