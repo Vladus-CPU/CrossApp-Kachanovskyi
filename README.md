@@ -34,7 +34,6 @@ CrossApp/
 │   │   └── Contracts.csproj
 │   ├── Core/
 │   │   ├── Core.csproj
-│   │   ├── EnvironmentInfo.cs
 │   │   ├── SampleData.cs
 │   │   ├── Abstractions/
 │   │   ├── Domain/
