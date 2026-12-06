@@ -22,6 +22,8 @@ CrossApp/
 ├── CrossApp.slnx
 ├── README.md
 ├── .gitignore
+├── .editorconfig
+├── Directory.Build.props
 ├── data/
 │   ├── sample.csv
 │   ├── sample.json
@@ -43,7 +45,10 @@ CrossApp/
 │   │   ├── Services/
 │   │   └── Storage/
 │   ├── Infrastructure/
-│   │   └── Infrastructure.csproj
+│   │   ├── Infrastructure.csproj
+│   │   ├── EfOrderStore.cs
+│   │   ├── Persistence/
+│   │   └── Migrations/
 │   ├── Cli/
 │   │   ├── Cli.csproj
 │   │   ├── Program.cs
@@ -53,13 +58,19 @@ CrossApp/
 │   ├── Api/
 │   │   ├── Api.csproj
 │   │   ├── Program.cs
-│   │   └── Api.http
+│   │   ├── Api.http
+│   │   ├── Endpoints/
+│   │   ├── Errors/
+│   │   └── Validation/
 │   └── Web/
 │       ├── Web.csproj
-│       └── Program.cs
+│       ├── Program.cs
+│       ├── Components/
+│       └── Services/
 └── tests/
     ├── Core.Tests/
-    │   └── Core.Tests.csproj
+    │   ├── Core.Tests.csproj
+    │   └── ArchitectureTests.cs
     └── Api.Tests/
         └── Api.Tests.csproj
 ```
@@ -611,6 +622,16 @@ dotnet run --project src/Api --urls http://localhost:5080
 | DELETE | /api/v1/orders/{id} | Видалення замовлення | 204, 404 |
 | GET | /api/v1/orders/{id}/total | Загальна сума замовлення | 200, 404 |
 
+### Версіонування API
+
+Маршрути роботи із замовленнями використовують префікс `/api/v1/orders`. Сумісні зміни вносяться в межах поточної версії API. У разі несумісних змін контракту створюватиметься нова версія `/api/v2/`, а попередня версія підтримуватиметься протягом перехідного періоду.
+
+### Обробка помилок
+
+Для JSON використовується camelCase. Помилки валідації повертаються зі статусом 400 та полем errors, відсутність замовлення - зі статусом 404, порушення бізнес-правил - зі статусом 409.
+
+Усі ці помилки повертаються у форматі ProblemDetails. Вебклієнт отримує повідомлення про помилки з полів detail, title та errors. У середовищі Production стек викликів не передається клієнту.
+
 ### Приклади curl (PowerShell 7.3+)
 
 Отримання списку:
@@ -631,6 +652,12 @@ curl.exe -i -X POST http://localhost:5080/api/v1/orders -H "Content-Type: applic
 curl.exe -i -X POST http://localhost:5080/api/v1/orders -H "Content-Type: application/json" -d '{"customerId":"","lines":[]}'
 ```
 
+Перевірка відсутнього замовлення:
+
+```powershell
+curl.exe -i http://localhost:5080/api/v1/orders/UNKNOWN-ID
+```
+
 Пагінація та пошук:
 
 ```powershell
@@ -639,7 +666,7 @@ curl.exe -i "http://localhost:5080/api/v1/orders?page=1&pageSize=20&search=C-001
 
 Для перевірки CRUD використовується Scalar або файл `src/Api/Api.http`.
 
-Сховище EfOrderStore зареєстровано в DI як Scoped через інтерфейс IOrderStore. Для збереження даних використовується SQLite.
+Сховище `EfOrderStore` зареєстровано в DI як Scoped через інтерфейс `IOrderStore`. OpenAPI та Scalar доступні лише в середовищі Development.
 
 ### Додаткові завдання
 
@@ -742,3 +769,25 @@ CORS потрібен для запитів із браузера до Api у р
 ### Список замовлень
 
 ![Список замовлень](screenshots/orders.png)
+
+## Форматування та перевірка коду
+
+Правила форматування визначено у файлі `.editorconfig`. Спільні параметри компіляції та аналізаторів винесено в `Directory.Build.props`. Попередження компіляції розглядаються як помилки.
+
+Для перевірки залежностей Core:
+
+```powershell
+dotnet list src/Core/Core.csproj reference
+dotnet list src/Core/Core.csproj package
+```
+
+Для форматування, збірки та тестування:
+
+```powershell
+dotnet format
+dotnet format --verify-no-changes
+dotnet build -warnaserror
+dotnet test
+```
+
+У проєкті Core.Tests додано архітектурний тест, який перевіряє відсутність залежностей збірки Core від EF Core, ASP.NET Core та зовнішніх шарів системи.
