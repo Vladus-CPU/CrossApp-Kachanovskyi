@@ -9,18 +9,18 @@ namespace Core.Tests;
 public class ImportTests
 {
     [Fact]
-    public async Task ImportAsync_WhenAlreadyCancelled_Throws()
+    public async Task ImportAsyncWhenAlreadyCancelledThrows()
     {
         using var cts = new CancellationTokenSource();
         await cts.CancelAsync();
 
         var service = new OrderService(new InMemoryOrderStore());
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ImportAsync(new JsonOrderImporter(), "any.json", cts.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ImportAsync(new JsonOrderImporter(), "any.json", ct: cts.Token));
     }
 
     [Fact]
-    public async Task ImportAsync_InvalidOrder_ThrowsDomainException()
+    public async Task ImportAsyncInvalidOrderThrowsDomainException()
     {
         string path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.json");
 
@@ -59,7 +59,7 @@ public class ImportTests
     }
 
     [Fact]
-    public async Task ImportAsync_DoesNotAddDuplicates()
+    public async Task ImportAsyncDoesNotAddDuplicates()
     {
         var store = new InMemoryOrderStore();
         var service = new OrderService(store);
@@ -74,7 +74,7 @@ public class ImportTests
     }
 
     [Fact]
-    public async Task ImportStreamingAsync_AddsOrders()
+    public async Task ImportStreamingAsyncAddsOrders()
     {
         var store = new InMemoryOrderStore();
         var service = new OrderService(store);
@@ -87,7 +87,7 @@ public class ImportTests
     }
 
     [Fact]
-    public async Task ImportAsync_LinkedToken_StopsByTimeout()
+    public async Task ImportAsyncLinkedTokenStopsByTimeout()
     {
         using var userCts = new CancellationTokenSource();
         using var timeoutCts = new CancellationTokenSource();
@@ -97,7 +97,7 @@ public class ImportTests
 
         var service = new OrderService(new InMemoryOrderStore());
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ImportAsync(new SlowOrderImporter(), "unused.json", linkedCts.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ImportAsync(new SlowOrderImporter(), "unused.json", ct: linkedCts.Token));
 
         Assert.True(timeoutCts.IsCancellationRequested);
         Assert.False(userCts.IsCancellationRequested);

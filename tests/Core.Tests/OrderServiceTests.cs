@@ -8,7 +8,7 @@ namespace Core.Tests;
 public class OrderServiceTests
 {
     [Fact]
-    public void AddLine_WithNegativeQuantity_Throws_AndKeepsState()
+    public void AddLineWithNegativeQuantityThrowsAndKeepsState()
     {
         var store = new InMemoryOrderStore();
         var service = new OrderService(store);
@@ -28,7 +28,7 @@ public class OrderServiceTests
     }
 
     [Fact]
-    public void CreateOrder_RaisesChangedExactlyOnce()
+    public void CreateOrderRaisesChangedExactlyOnce()
     {
         var service = new OrderService(new InMemoryOrderStore());
         var events = new List<OrderChangedEventArgs>();
@@ -43,7 +43,7 @@ public class OrderServiceTests
     }
 
     [Fact]
-    public void AddLine_ToConfirmedOrder_ThrowsDomainException()
+    public void AddLineToConfirmedOrderThrowsDomainException()
     {
         var service = new OrderService(new InMemoryOrderStore());
 
@@ -60,7 +60,7 @@ public class OrderServiceTests
     }
 
     [Fact]
-    public void AddLine_UpdatesOrderTotal()
+    public void AddLineUpdatesOrderTotal()
     {
         var service = new OrderService(new InMemoryOrderStore());
 

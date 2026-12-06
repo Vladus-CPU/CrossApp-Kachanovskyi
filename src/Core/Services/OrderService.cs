@@ -87,7 +87,7 @@ public sealed class OrderService
         return _store.List().Where(predicate).ToList();
     }
 
-    public async Task<int> ImportAsync(IOrderImporter importer, string path, CancellationToken ct = default, IProgress<int>? progress = null)
+    public async Task<int> ImportAsync(IOrderImporter importer, string path, IProgress<int>? progress = null, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(importer);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -118,7 +118,7 @@ public sealed class OrderService
         return added;
     }
 
-    public async Task<int> ImportStreamingAsync(IOrderImporter importer, string path, CancellationToken ct = default, IProgress<int>? progress = null)
+    public async Task<int> ImportStreamingAsync(IOrderImporter importer, string path, IProgress<int>? progress = null, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(importer);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -154,6 +154,6 @@ public sealed class OrderService
         progress?.Report(100);
         return added;
     }
-    private Order GetRequired(string id) =>
-        _store.GetById(id) ?? throw new DomainException($"Замовлення з id={id} не знайдено.");
+
+    private Order GetRequired(string id) => _store.GetById(id) ?? throw new DomainException($"Замовлення з id={id} не знайдено.");
 }

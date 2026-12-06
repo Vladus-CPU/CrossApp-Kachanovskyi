@@ -1,4 +1,4 @@
-﻿
+
 using System.Globalization;
 using System.Reflection;
 using System.Text;
@@ -367,7 +367,7 @@ static int ExportOrders(string path)
 
 static async Task<int> ImportOrdersFileAsync(string[] args, string path)
 {
-    if (args.Length < 2 || args[1].StartsWith("--"))
+    if (args.Length < 2 || args[1].StartsWith("--", StringComparison.Ordinal))
     {
         Console.WriteLine("Вкажіть JSON-файл. Приклад: import data/orders.json");
         return 1;
@@ -546,20 +546,20 @@ static void RunReports(string command, string[] args, string storagePath)
             break;
 
         case "report-high":
-        {
-            decimal threshold = 1000m;
-            int index = Array.FindIndex(args, a => a.Equals("--min", StringComparison.OrdinalIgnoreCase));
-
-            if (index >= 0 && (index + 1 >= args.Length || !decimal.TryParse(args[index + 1], NumberStyles.Number, CultureInfo.InvariantCulture, out threshold)))
             {
-                Console.WriteLine("Неправильна сума. Приклад: report-high --min 1000");
+                decimal threshold = 1000m;
+                int index = Array.FindIndex(args, a => a.Equals("--min", StringComparison.OrdinalIgnoreCase));
+
+                if (index >= 0 && (index + 1 >= args.Length || !decimal.TryParse(args[index + 1], NumberStyles.Number, CultureInfo.InvariantCulture, out threshold)))
+                {
+                    Console.WriteLine("Неправильна сума. Приклад: report-high --min 1000");
+                    break;
+                }
+
+                Console.WriteLine($"=== Замовлення дорожчі за {threshold:F2} ===");
+                PrintOrders(ReportService.ExpensiveOrders(orders, threshold));
                 break;
             }
-
-            Console.WriteLine($"=== Замовлення дорожчі за {threshold:F2} ===");
-            PrintOrders(ReportService.ExpensiveOrders(orders, threshold));
-            break;
-        }
 
         case "report-groups":
             Console.WriteLine("=== Групування за статусом ===");
@@ -567,11 +567,11 @@ static void RunReports(string command, string[] args, string storagePath)
             break;
 
         case "report-sum":
-        {
-            var t = ReportService.Totals(orders);
-            Console.WriteLine($"Замовлень: {t.Count}, загальна сума: {t.Total:F2}, середній чек: {t.Average:F2}, максимум: {t.Max:F2}");
-            break;
-        }
+            {
+                var t = ReportService.Totals(orders);
+                Console.WriteLine($"Замовлень: {t.Count}, загальна сума: {t.Total:F2}, середній чек: {t.Average:F2}, максимум: {t.Max:F2}");
+                break;
+            }
 
         case "report-orders":
             Console.WriteLine("=== Топ-5 замовлень ===");
@@ -591,29 +591,29 @@ static void RunReports(string command, string[] args, string storagePath)
             break;
 
         case "report-deferred":
-        {
-            Console.WriteLine("=== Відкладене виконання LINQ ===");
+            {
+                Console.WriteLine("=== Відкладене виконання LINQ ===");
 
-            var d = ReportService.DeferredDemo(orders);
+                var d = ReportService.DeferredDemo(orders);
 
-            Console.WriteLine($"До додавання: {d.Before}");
-            Console.WriteLine($"Після додавання: {d.After}");
-            Console.WriteLine($"У знімку після очищення: {d.Snapshot}");
-            Console.WriteLine($"У запиті після очищення: {d.Current}");
-            break;
-        }
+                Console.WriteLine($"До додавання: {d.Before}");
+                Console.WriteLine($"Після додавання: {d.After}");
+                Console.WriteLine($"У знімку після очищення: {d.Snapshot}");
+                Console.WriteLine($"У запиті після очищення: {d.Current}");
+                break;
+            }
 
         case "report-bench":
-        {
-            Console.WriteLine("=== Вимірювання LINQ на 100 000 записів ===");
+            {
+                Console.WriteLine("=== Вимірювання LINQ на 100 000 записів ===");
 
-            var b = ReportService.Benchmark(100000);
+                var b = ReportService.Benchmark(100000);
 
-            Console.WriteLine($"Без проміжного ToList: {b.WithoutList:F3} мс");
-            Console.WriteLine($"Із проміжним ToList: {b.WithList:F3} мс");
-            Console.WriteLine($"Результати однакові: {b.Equal}");
-            break;
-        }
+                Console.WriteLine($"Без проміжного ToList: {b.WithoutList:F3} мс");
+                Console.WriteLine($"Із проміжним ToList: {b.WithList:F3} мс");
+                Console.WriteLine($"Результати однакові: {b.Equal}");
+                break;
+            }
 
         default:
             Console.WriteLine("Доступні команди:");
@@ -639,7 +639,7 @@ static void PrintGroups(IReadOnlyList<GroupSummary> groups)
 
 static async Task<int> RunOrderImportAsync(string[] args)
 {
-    string path = args.Length > 1 && !args[1].StartsWith("--") ? args[1] : Path.Combine("data", "orders.json");
+    string path = args.Length > 1 && !args[1].StartsWith("--", StringComparison.Ordinal) ? args[1] : Path.Combine("data", "orders.json");
 
     using var userCts = new CancellationTokenSource();
     using var timeoutCts = new CancellationTokenSource();
@@ -678,11 +678,11 @@ static async Task<int> RunOrderImportAsync(string[] args)
 
         if (args[0].Equals("import-stream", StringComparison.OrdinalIgnoreCase))
         {
-            added = await service.ImportStreamingAsync(importer, path, linkedCts.Token, new ImportProgress());
+            added = await service.ImportStreamingAsync(importer, path, new ImportProgress(), linkedCts.Token);
         }
         else
         {
-            added = await service.ImportAsync(importer, path, linkedCts.Token, new ImportProgress());
+            added = await service.ImportAsync(importer, path, new ImportProgress(), linkedCts.Token);
             Console.WriteLine();
         }
 
@@ -776,7 +776,7 @@ sealed class ImportProgress : IProgress<int>
         }
 
         Console.Write($"\rПрогрес імпорту: [{bar}] {current}%");
-        
+
         if (current == 100) Console.WriteLine();
     }
 }

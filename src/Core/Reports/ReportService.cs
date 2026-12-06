@@ -59,8 +59,8 @@ public static class ReportService
 
     public static IReadOnlyList<GroupSummary> ByStatusQuery(IEnumerable<Order> source)
     {
-        var query = from order in source 
-                    group order by order.Status into g 
+        var query = from order in source
+                    group order by order.Status into g
                     select new GroupSummary(g.Key.ToString(), g.Count(), g.Sum(o => o.Total));
 
         return query.OrderByDescending(g => g.Total)

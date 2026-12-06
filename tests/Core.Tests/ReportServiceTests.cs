@@ -4,10 +4,12 @@ namespace Core.Tests;
 
 public class ReportServiceTests
 {
+    private static readonly string[] ExpectedOrderIds = ["ORD-A", "ORD-B"];
+
     [Theory]
     [InlineData(100, 2)]
     [InlineData(200, 0)]
-    public void ExpensiveOrders_CountsOnlyAboveThreshold(int threshold, int expected)
+    public void ExpensiveOrdersCountsOnlyAboveThreshold(int threshold, int expected)
     {
         var result = ReportService.ExpensiveOrders(TestData.Orders(), threshold);
 
@@ -15,17 +17,15 @@ public class ReportServiceTests
     }
 
     [Fact]
-    public void TopOrders_IsDeterministic()
+    public void TopOrdersIsDeterministic()
     {
         var result = ReportService.TopOrders(TestData.Orders(), 2);
 
-        Assert.Equal(
-            new[] { "ORD-A", "ORD-B" },
-            result.Select(o => o.OrderId));
+        Assert.Equal(ExpectedOrderIds, result.Select(o => o.OrderId));
     }
 
     [Fact]
-    public void Totals_CalculatesCorrectly()
+    public void TotalsCalculatesCorrectly()
     {
         var result = ReportService.Totals(TestData.Orders());
 

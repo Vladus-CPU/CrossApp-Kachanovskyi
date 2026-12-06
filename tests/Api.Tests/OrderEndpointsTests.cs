@@ -3,14 +3,13 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Xunit;
 
 namespace Api.Tests;
 
 public class OrderEndpointsTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
 {
     [Fact]
-    public async Task OrderCrud_Works()
+    public async Task OrderCrudWorks()
     {
         using var client = factory.CreateClient();
 
@@ -60,7 +59,7 @@ public class OrderEndpointsTests(WebApplicationFactory<Program> factory) : IClas
     }
 
     [Fact]
-    public async Task Create_InvalidOrder_Returns400()
+    public async Task CreateInvalidOrderReturns400()
     {
         using var client = factory.CreateClient();
 
@@ -78,7 +77,7 @@ public class OrderEndpointsTests(WebApplicationFactory<Program> factory) : IClas
     [Theory]
     [InlineData("")]
     [InlineData("""{"customerId":"C-001","lines":[{"productId":"P-001","name":"Keyboard","price":1200,"quantity":"abc"}]}""")]
-    public async Task Create_InvalidBody_Returns400(string json)
+    public async Task CreateInvalidBodyReturns400(string json)
     {
         using var client = factory.CreateClient();
         using var content = new StringContent(json, Encoding.UTF8, "application/json");
@@ -89,7 +88,7 @@ public class OrderEndpointsTests(WebApplicationFactory<Program> factory) : IClas
     }
 
     [Fact]
-    public async Task Create_TooManyOrders_Returns409()
+    public async Task CreateTooManyOrdersReturns409()
     {
         using var client = factory.CreateClient();
 
@@ -115,7 +114,7 @@ public class OrderEndpointsTests(WebApplicationFactory<Program> factory) : IClas
     }
 
     [Fact]
-    public async Task Update_EmptyName_Returns400()
+    public async Task UpdateEmptyNameReturns400()
     {
         using var client = factory.CreateClient();
 
@@ -146,7 +145,7 @@ public class OrderEndpointsTests(WebApplicationFactory<Program> factory) : IClas
     }
 
     [Fact]
-    public async Task GetAll_InvalidPage_Returns400()
+    public async Task GetAllInvalidPageReturns400()
     {
         using var client = factory.CreateClient();
 

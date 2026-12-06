@@ -38,8 +38,7 @@ public sealed class OrderLine
 
     public static OrderLine FromDto(OrderLineDto dto)
     {
-        if (dto is null)
-            throw new ArgumentNullException(nameof(dto));
+        ArgumentNullException.ThrowIfNull(dto);
 
         return Create(dto.ProductId, dto.Name, dto.Price, dto.Quantity);
     }
