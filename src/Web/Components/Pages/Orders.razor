@@ -1,0 +1,181 @@
+@page "/orders"
+@implements IDisposable
+@inject OrdersApiClient Api
+
+<PageTitle>Замовлення</PageTitle>
+
+<h1>Замовлення</h1>
+
+<div class="mb-3">
+    <a class="btn btn-primary" href="/orders/new">Додати замовлення</a>
+</div>
+
+<div class="d-flex gap-2 mb-3">
+    <input class="form-control" placeholder="ID замовлення або клієнта" @bind="search" />
+
+    <select class="form-select" @bind="sort">
+        <option value="id">За ID</option>
+        <option value="customer">За клієнтом</option>
+        <option value="date">За датою</option>
+        <option value="total">За сумою</option>
+    </select>
+
+    <select class="form-select" @bind="desc">
+        <option value="false">За зростанням</option>
+        <option value="true">За спаданням</option>
+    </select>
+
+    <button class="btn btn-secondary" disabled="@busy" @onclick="SearchAsync">Застосувати</button>
+    <button class="btn btn-secondary" disabled="@busy" @onclick="() => LoadAsync(currentPage)">Оновити</button>
+</div>
+
+@if (error is not null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+@if (deleteId is not null)
+{
+    <div class="alert alert-warning">
+        Видалити замовлення @deleteId?
+        <button class="btn btn-danger" disabled="@busy" @onclick="DeleteAsync">Так</button>
+        <button class="btn btn-secondary" disabled="@busy" @onclick="() => deleteId = null">Ні</button>
+    </div>
+}
+
+@if (busy)
+{
+    <p>Завантаження...</p>
+}
+else if (items is not null)
+{
+    <p>Усього записів: @total</p>
+
+    @if (items.Count == 0)
+    {
+        <p>Записів ще немає.</p>
+    }
+    else
+    {
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Клієнт</th>
+                    <th>Дата</th>
+                    <th>Позицій</th>
+                    <th>Статус</th>
+                    <th>Сума</th>
+                    <th>Дії</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in items)
+                {
+                    <tr>
+                        <td>@item.Id</td>
+                        <td>@item.CustomerId</td>
+                        <td>@(item.CreatedAt?.ToLocalTime().ToString("dd.MM.yyyy HH:mm") ?? "-")</td>
+                        <td>@item.Lines.Count</td>
+                        <td>@item.Status</td>
+                        <td>@item.Total.ToString("F2") грн</td>
+                        <td>
+                            <a href="@($"/orders/{item.Id}")">Редагувати</a>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => deleteId = item.Id">Видалити</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <button class="btn btn-secondary" disabled="@(currentPage <= 1)" @onclick="() => LoadAsync(currentPage - 1)">Назад</button>
+    <span>Сторінка @currentPage з @TotalPages</span>
+    <button class="btn btn-secondary" disabled="@(currentPage >= TotalPages)" @onclick="() => LoadAsync(currentPage + 1)">Далі</button>
+}
+
+@code {
+    private readonly CancellationTokenSource cts = new();
+    private IReadOnlyList<OrderDto>? items;
+    private string? error;
+    private string? deleteId;
+    private string search = "";
+    private string sort = "id";
+    private string desc = "false";
+    private (string Search, string Sort, bool Desc) filters = ("", "id", false);
+    private int currentPage = 1;
+    private int total;
+    private const int PageSize = 10;
+    private bool busy;
+
+    private int TotalPages => Math.Max(1, (int)Math.Ceiling(total / (double)PageSize));
+
+    protected override Task OnInitializedAsync() => LoadAsync(1);
+
+    private Task SearchAsync()
+    {
+        filters = (search, sort, desc == "true");
+        return LoadAsync(1);
+    }
+
+    private async Task LoadAsync(int pageNumber)
+    {
+        var token = cts.Token;
+        busy = true;
+        error = null;
+        currentPage = pageNumber;
+
+        try
+        {
+            var result = await Api.ListAsync(currentPage, PageSize, filters.Search, filters.Sort, filters.Desc, token);
+
+            if (token.IsCancellationRequested)
+                return;
+
+            items = result.Data?.Items;
+            total = result.Data?.Total ?? 0;
+            error = result.Message;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (deleteId is null || busy)
+            return;
+
+        var token = cts.Token;
+        busy = true;
+        error = null;
+
+        try
+        {
+            var result = await Api.DeleteAsync(deleteId, token);
+
+            if (token.IsCancellationRequested)
+                return;
+
+            deleteId = null;
+
+            if (result.Ok)
+                await LoadAsync(items?.Count == 1 && currentPage > 1 ? currentPage - 1 : currentPage);
+            else
+                error = result.Message;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        cts.Cancel();
+        cts.Dispose();
+    }
+}

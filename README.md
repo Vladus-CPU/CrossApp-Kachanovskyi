@@ -27,49 +27,42 @@ CrossApp/
 │   ├── sample.json
 │   ├── mixed.csv
 │   └── orders.json
-└── src/
-    ├── Cli/
-    │   ├── Cli.csproj
-    │   ├── Program.cs
-    │   ├── CompositionRoot.cs
-    │   ├── StoreFactory.cs
-    │   └── Notifications/
-    │       ├── ConsoleSink.cs
-    │       └── FileSink.cs
-    └── Core/
-        ├── Core.csproj
-        ├── EnvironmentInfo.cs
-        ├── SampleData.cs
-        ├── Abstractions/
-        │   ├── IOrderStore.cs
-        │   └── INotificationSink.cs
-        ├── Domain/
-        │   ├── Customer.cs
-        │   ├── Order.cs
-        │   ├── OrderLine.cs
-        │   ├── OrderMapper.cs
-        │   ├── OrderRules.cs
-        │   └── OrderStatus.cs
-        ├── Dto/
-        │   ├── ImportEntryDto.cs
-        │   ├── ProductDto.cs
-        │   ├── CustomerDto.cs
-        │   ├── ImportResult.cs
-        │   ├── OrderDto.cs
-        │   └── OrderLineDto.cs
-        ├── Events/
-        │   ├── OrderChangeKind.cs
-        │   └── OrderChangedEventArgs.cs
-        ├── Import/
-        │   ├── ProductCsvImporter.cs
-        │   ├── ProductJsonImporter.cs
-        │   └── MixedCsvImporter.cs
-        ├── Services/
-        │   └── OrderService.cs
-        └── Storage/
-            ├── InMemoryOrderStore.cs
-            ├── FileOrderStore.cs
-            └── CachingOrderStore.cs
+├── screenshots/
+│   └── orders.png
+├── src/
+│   ├── Contracts/
+│   │   └── Contracts.csproj
+│   ├── Core/
+│   │   ├── Core.csproj
+│   │   ├── EnvironmentInfo.cs
+│   │   ├── SampleData.cs
+│   │   ├── Abstractions/
+│   │   ├── Domain/
+│   │   ├── Dto/
+│   │   ├── Events/
+│   │   ├── Import/
+│   │   ├── Services/
+│   │   └── Storage/
+│   ├── Infrastructure/
+│   │   └── Infrastructure.csproj
+│   ├── Cli/
+│   │   ├── Cli.csproj
+│   │   ├── Program.cs
+│   │   ├── CompositionRoot.cs
+│   │   ├── StoreFactory.cs
+│   │   └── Notifications/
+│   ├── Api/
+│   │   ├── Api.csproj
+│   │   ├── Program.cs
+│   │   └── Api.http
+│   └── Web/
+│       ├── Web.csproj
+│       └── Program.cs
+└── tests/
+    ├── Core.Tests/
+    │   └── Core.Tests.csproj
+    └── Api.Tests/
+        └── Api.Tests.csproj
 ```
 
 ## Сутності
@@ -689,3 +682,44 @@ dotnet run --project src/Api --urls http://localhost:5080
 ```
 
 Scalar UI: http://localhost:5080/scalar/v1
+
+## Вебінтерфейс Blazor
+
+Проєкт Web створено за шаблоном Blazor Web App у режимі Interactive Server. Код компонентів виконується на сервері Web, а взаємодія з браузером здійснюється через SignalR.
+
+Для роботи з Api використовується типізований OrdersApiClient, зареєстрований через AddHttpClient. Web не залежить від Infrastructure та отримує дані лише через HTTP API.
+
+### Запуск
+
+У першому терміналі:
+
+```powershell
+dotnet run --project src/Api --urls http://localhost:5080
+```
+
+У другому терміналі:
+
+```powershell
+dotnet run --project src/Web --urls http://localhost:5090
+```
+
+- Api: http://localhost:5080
+- Scalar: http://localhost:5080/scalar/v1
+- Web: http://localhost:5090/orders
+
+### Конфігурація
+
+| Файл | Ключ | Значення |
+|---|---|---|
+| src/Web/appsettings.json | Api:BaseUrl | http://localhost:5080 |
+| src/Api/appsettings.json | Cors:WebOrigin | http://localhost:5090 |
+
+CORS потрібен для запитів із браузера до Api у режимі WebAssembly. У режимі Interactive Server запити виконуються між серверами Web та Api, тому CORS для них не потрібен.
+
+### Спільні DTO
+
+Проєкт Contracts містить спільні DTO для Api та Web. Перевагою є відсутність дублювання класів та однакова структура даних. Недоліком є залежність обох проєктів від спільної бібліотеки, через що зміна DTO може потребувати оновлення обох проєктів.
+
+### Список замовлень
+
+![Список замовлень](screenshots/orders.png)

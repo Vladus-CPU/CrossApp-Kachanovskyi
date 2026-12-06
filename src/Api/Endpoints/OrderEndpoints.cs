@@ -1,10 +1,8 @@
-using Api.Contracts;
+using Contracts;
 using Api.Validation;
 using Core.Abstractions;
 using Core.Domain;
-using Core.Dto;
 using Microsoft.AspNetCore.Http.HttpResults;
-using OrderDto = Api.Contracts.OrderDto;
 
 namespace Api.Endpoints;
 
@@ -22,7 +20,14 @@ public static class OrderEndpoints
         group.MapGet("/{id}/total", GetTotal);
     }
 
-    private static async Task<Results<Ok<OrderPage>, ValidationProblem>> GetAll(IOrderStore store, CancellationToken ct, int page = 1, int pageSize = 20, string? search = null)
+    private static OrderDto ToDto(Order order)
+    {
+        var lines = order.Lines.Select(line => new OrderLineDto(line.ProductId, line.Name, line.Price, line.Quantity)).ToList();
+
+        return new OrderDto(order.Id, order.CustomerId, order.CreatedAt, lines, order.Status.ToString(), order.Total);
+    }
+
+    private static async Task<Results<Ok<OrderPage>, ValidationProblem>> GetAll(IOrderStore store, CancellationToken ct, int page = 1, int pageSize = 20, string? search = null, string sort = "id", bool desc = false)
     {
         var errors = new Dictionary<string, string[]>();
 
@@ -31,6 +36,9 @@ public static class OrderEndpoints
 
         if (pageSize < 1 || pageSize > 100)
             errors["pageSize"] = ["Розмір сторінки має бути від 1 до 100."];
+
+        if (sort is not ("id" or "customer" or "date" or "total"))
+            errors["sort"] = ["Невідомий параметр сортування."];
 
         if (errors.Count > 0)
             return TypedResults.ValidationProblem(errors);
@@ -43,12 +51,24 @@ public static class OrderEndpoints
             query = query.Where(order => order.Id.Contains(search, StringComparison.OrdinalIgnoreCase) || order.CustomerId.Contains(search, StringComparison.OrdinalIgnoreCase));
         }
 
-        var filtered = query.OrderBy(order => order.Id).ToList();
+        IOrderedEnumerable<Order> sorted = (sort, desc) switch
+        {
+            ("customer", false) => query.OrderBy(x => x.CustomerId),
+            ("customer", true) => query.OrderByDescending(x => x.CustomerId),
+            ("date", false) => query.OrderBy(x => x.CreatedAt),
+            ("date", true) => query.OrderByDescending(x => x.CreatedAt),
+            ("total", false) => query.OrderBy(x => x.Total),
+            ("total", true) => query.OrderByDescending(x => x.Total),
+            ("id", true) => query.OrderByDescending(x => x.Id),
+            _ => query.OrderBy(x => x.Id)
+        };
+
+        var filtered = sorted.ThenBy(x => x.Id).ToList();
 
         int total = filtered.Count;
         long skip = (long)(page - 1) * pageSize;
 
-        var items = skip >= total ? new List<OrderDto>() : filtered.Skip((int)skip).Take(pageSize).Select(OrderDto.FromOrder).ToList();
+        var items = skip >= total ? new List<OrderDto>() : filtered.Skip((int)skip).Take(pageSize).Select(ToDto).ToList();
 
         return TypedResults.Ok(new OrderPage(items, total));
     }
@@ -60,7 +80,7 @@ public static class OrderEndpoints
         if (order is null)
             return TypedResults.NotFound();
 
-        return TypedResults.Ok(OrderDto.FromOrder(order));
+        return TypedResults.Ok(ToDto(order));
     }
 
     private static async Task<Created<OrderDto>> Create(SaveOrderRequest request, IOrderStore store, CancellationToken ct)
@@ -74,7 +94,7 @@ public static class OrderEndpoints
 
         await store.AddAsync(order, ct);
 
-        return TypedResults.Created($"/api/orders/{order.Id}", OrderDto.FromOrder(order));
+        return TypedResults.Created($"/api/orders/{order.Id}", ToDto(order));
     }
 
     private static async Task<Results<Ok<OrderDto>, NotFound>> Update(string id, SaveOrderRequest request, IOrderStore store, CancellationToken ct)
@@ -84,16 +104,19 @@ public static class OrderEndpoints
         if (existing is null)
             return TypedResults.NotFound();
 
-        var lines = request.Lines!.Select(line => new OrderLineDto(line.ProductId!, line.Name!, line.Price!.Value, line.Quantity!.Value)).ToList();
+        var lines = request.Lines!.Select(line => new Core.Dto.OrderLineDto(line.ProductId!, line.Name!, line.Price!.Value, line.Quantity!.Value)).ToList();
 
-        var dto = new Core.Dto.OrderDto(existing.Id, request.CustomerId!, lines, OrderStatus.Draft) { CreatedAt = existing.CreatedAt };
+        var dto = new Core.Dto.OrderDto(existing.Id, request.CustomerId!, lines, OrderStatus.Draft)
+        {
+            CreatedAt = existing.CreatedAt
+        };
 
         var replacement = Order.FromDto(dto);
 
         if (!await store.TryUpdateAsync(replacement, ct))
             return TypedResults.NotFound();
 
-        return TypedResults.Ok(OrderDto.FromOrder(replacement));
+        return TypedResults.Ok(ToDto(replacement));
     }
 
     private static async Task<Results<NoContent, NotFound>> Delete(string id, IOrderStore store, CancellationToken ct)

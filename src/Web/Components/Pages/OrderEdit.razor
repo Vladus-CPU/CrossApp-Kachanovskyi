@@ -1,0 +1,242 @@
+@page "/orders/new"
+@page "/orders/{Id}"
+@implements IDisposable
+@inject OrdersApiClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>Замовлення</PageTitle>
+
+<h1>@(Id is null ? "Нове замовлення" : "Редагування замовлення")</h1>
+
+@if (error is not null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+@if (loading)
+{
+    <p>Завантаження...</p>
+}
+else if (context is not null)
+{
+    <EditForm @key="context" EditContext="context" OnSubmit="SaveAsync">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <fieldset disabled="@saving">
+            <label>ID клієнта</label>
+            <InputText class="form-control mb-2" @bind-Value="model.CustomerId" />
+            <ValidationMessage For="@(() => model.CustomerId)" />
+
+            <h4>Позиції замовлення</h4>
+            <ValidationMessage For="@(() => model.Lines)" />
+
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>ID товару</th>
+                        <th>Назва</th>
+                        <th>Ціна</th>
+                        <th>Кількість</th>
+                        <th>Дії</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var line in model.Lines)
+                    {
+                        <tr @key="line">
+                            <td>
+                                <InputText class="form-control" @bind-Value="line.ProductId" />
+                                <ValidationMessage For="@(() => line.ProductId)" />
+                            </td>
+                            <td>
+                                <InputText class="form-control" @bind-Value="line.Name" />
+                                <ValidationMessage For="@(() => line.Name)" />
+                            </td>
+                            <td>
+                                <InputNumber class="form-control" @bind-Value="line.Price" />
+                                <ValidationMessage For="@(() => line.Price)" />
+                            </td>
+                            <td>
+                                <InputNumber class="form-control" @bind-Value="line.Quantity" />
+                                <ValidationMessage For="@(() => line.Quantity)" />
+                            </td>
+                            <td>
+                                <button type="button" class="btn btn-outline-danger" @onclick="() => RemoveLine(line)">Видалити</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            <button type="button" class="btn btn-secondary" @onclick="() => model.Lines.Add(new OrderLineModel())">Додати позицію</button>
+            <button type="submit" class="btn btn-primary">Зберегти</button>
+            <a href="/orders" class="btn btn-secondary">Скасувати</a>
+        </fieldset>
+    </EditForm>
+}
+else
+{
+    <a href="/orders">Повернутися до списку</a>
+}
+
+@code {
+    [Parameter]
+    public string? Id { get; set; }
+
+    private OrderModel model = new();
+    private EditContext? context;
+    private ValidationMessageStore? messages;
+    private CancellationTokenSource? cts;
+    private string? error;
+    private bool loading = true;
+    private bool saving;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        cts?.Cancel();
+        cts?.Dispose();
+        cts = new CancellationTokenSource();
+
+        var token = cts.Token;
+        loading = true;
+        saving = false;
+        error = null;
+        context = null;
+        model = new OrderModel();
+
+        try
+        {
+            if (Id is not null)
+            {
+                var result = await Api.FindAsync(Id, token);
+
+                if (token.IsCancellationRequested)
+                    return;
+
+                if (!result.Ok || result.Data is null)
+                {
+                    error = result.Message;
+                    return;
+                }
+
+                model = OrderModel.FromDto(result.Data);
+            }
+
+            CreateContext();
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        finally
+        {
+            if (!token.IsCancellationRequested)
+                loading = false;
+        }
+    }
+
+    private void CreateContext()
+    {
+        context = new EditContext(model);
+        messages = new ValidationMessageStore(context);
+    }
+
+    private void RemoveLine(OrderLineModel line)
+    {
+        model.Lines.Remove(line);
+        CreateContext();
+    }
+
+    private bool ValidateForm()
+    {
+        messages!.Clear();
+        context!.Validate();
+
+        foreach (var line in model.Lines)
+        {
+            var results = new List<ValidationResult>();
+
+            Validator.TryValidateObject(line, new ValidationContext(line), results, true);
+
+            foreach (var result in results)
+            {
+                foreach (var member in result.MemberNames.DefaultIfEmpty(""))
+                    messages.Add(new FieldIdentifier(line, member), result.ErrorMessage ?? "Некоректне значення.");
+            }
+        }
+
+        context.NotifyValidationStateChanged();
+
+        return !context.GetValidationMessages().Any();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (saving || cts is null)
+            return;
+
+        error = null;
+
+        if (!ValidateForm())
+            return;
+
+        var token = cts.Token;
+        saving = true;
+
+        try
+        {
+            var result = Id is null ? await Api.CreateAsync(model, token) : await Api.UpdateAsync(model, token);
+
+            if (token.IsCancellationRequested)
+                return;
+
+            if (result.Ok)
+            {
+                Navigation.NavigateTo("/orders");
+                return;
+            }
+
+            error = result.Message;
+
+            if (result.Errors is not null)
+            {
+                foreach (var pair in result.Errors)
+                    messages!.Add(ResolveField(pair.Key), pair.Value);
+
+                context!.NotifyValidationStateChanged();
+            }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        finally
+        {
+            if (!token.IsCancellationRequested)
+                saving = false;
+        }
+    }
+
+    private FieldIdentifier ResolveField(string key)
+    {
+        for (int i = 0; i < model.Lines.Count; i++)
+        {
+            var line = model.Lines[i];
+
+            if (key == $"Lines[{i}].ProductId")
+                return new FieldIdentifier(line, nameof(line.ProductId));
+
+            if (key == $"Lines[{i}].Name")
+                return new FieldIdentifier(line, nameof(line.Name));
+
+            if (key == $"Lines[{i}].Price")
+                return new FieldIdentifier(line, nameof(line.Price));
+
+            if (key == $"Lines[{i}].Quantity")
+                return new FieldIdentifier(line, nameof(line.Quantity));
+        }
+
+        return new FieldIdentifier(model, key);
+    }
+
+    public void Dispose()
+    {
+        cts?.Cancel();
+        cts?.Dispose();
+    }
+}
