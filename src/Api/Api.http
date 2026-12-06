@@ -5,10 +5,10 @@
 GET {{host}}/health
 
 ### Список замовлень
-GET {{host}}/api/orders
+GET {{host}}/api/v1/orders
 
 ### Створення замовлення
-POST {{host}}/api/orders
+POST {{host}}/api/v1/orders
 Content-Type: application/json
 
 {
@@ -30,13 +30,13 @@ Content-Type: application/json
 }
 
 ### Отримання замовлення
-GET {{host}}/api/orders/{{id}}
+GET {{host}}/api/v1/orders/{{id}}
 
 ### Загальна сума
-GET {{host}}/api/orders/{{id}}/total
+GET {{host}}/api/v1/orders/{{id}}/total
 
 ### Оновлення замовлення
-PUT {{host}}/api/orders/{{id}}
+PUT {{host}}/api/v1/orders/{{id}}
 Content-Type: application/json
 
 {
@@ -52,7 +52,7 @@ Content-Type: application/json
 }
 
 ### Помилка валідації
-PUT {{host}}/api/orders/{{id}}
+PUT {{host}}/api/v1/orders/{{id}}
 Content-Type: application/json
 
 {
@@ -68,7 +68,7 @@ Content-Type: application/json
 }
 
 ### Некоректні дані
-POST {{host}}/api/orders
+POST {{host}}/api/v1/orders
 Content-Type: application/json
 
 {
@@ -77,7 +77,7 @@ Content-Type: application/json
 }
 
 ### Від'ємна кількість
-POST {{host}}/api/orders
+POST {{host}}/api/v1/orders
 Content-Type: application/json
 
 {
@@ -93,7 +93,7 @@ Content-Type: application/json
 }
 
 ### Некоректний тип даних
-POST {{host}}/api/orders
+POST {{host}}/api/v1/orders
 Content-Type: application/json
 
 {
@@ -109,17 +109,17 @@ Content-Type: application/json
 }
 
 ### Порожнє тіло
-POST {{host}}/api/orders
+POST {{host}}/api/v1/orders
 Content-Type: application/json
 
 ### Пагінація та пошук
-GET {{host}}/api/orders?page=1&pageSize=20&search=C-001
+GET {{host}}/api/v1/orders?page=1&pageSize=20&search=C-001
 
 ### Некоректна пагінація
-GET {{host}}/api/orders?page=0&pageSize=200
+GET {{host}}/api/v1/orders?page=0&pageSize=200
 
 ### Видалення замовлення
-DELETE {{host}}/api/orders/{{id}}
+DELETE {{host}}/api/v1/orders/{{id}}
 
 ### Перевірка після видалення
-GET {{host}}/api/orders/{{id}}
+GET {{host}}/api/v1/orders/{{id}}

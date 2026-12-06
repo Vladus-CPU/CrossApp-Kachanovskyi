@@ -1,4 +1,3 @@
-using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using global::Contracts;
@@ -10,29 +9,29 @@ public sealed class OrdersApiClient(HttpClient http)
 {
     public Task<ApiResult<OrderPage>> ListAsync(int page = 1, int pageSize = 20, string? search = null, string sort = "id", bool desc = false, CancellationToken ct = default)
     {
-        var url = $"api/orders?page={page}&pageSize={pageSize}&search={Uri.EscapeDataString(search ?? "")}&sort={sort}&desc={desc}";
+        var url = $"api/v1/orders?page={page}&pageSize={pageSize}&search={Uri.EscapeDataString(search ?? "")}&sort={sort}&desc={desc}";
 
         return GetAsync<OrderPage>(url, ct);
     }
 
     public Task<ApiResult<OrderDto>> FindAsync(string id, CancellationToken ct = default)
     {
-        return GetAsync<OrderDto>($"api/orders/{id}", ct);
+        return GetAsync<OrderDto>($"api/v1/orders/{id}", ct);
     }
 
     public Task<ApiResult> CreateAsync(OrderModel model, CancellationToken ct = default)
     {
-        return SendAsync(HttpMethod.Post, "api/orders", model.ToRequest(), ct);
+        return SendAsync(HttpMethod.Post, "api/v1/orders", model.ToRequest(), ct);
     }
 
     public Task<ApiResult> UpdateAsync(OrderModel model, CancellationToken ct = default)
     {
-        return SendAsync(HttpMethod.Put, $"api/orders/{model.Id}", model.ToRequest(), ct);
+        return SendAsync(HttpMethod.Put, $"api/v1/orders/{model.Id}", model.ToRequest(), ct);
     }
 
     public Task<ApiResult> DeleteAsync(string id, CancellationToken ct = default)
     {
-        return SendAsync(HttpMethod.Delete, $"api/orders/{id}", null, ct);
+        return SendAsync(HttpMethod.Delete, $"api/v1/orders/{id}", null, ct);
     }
 
     private async Task<ApiResult<T>> GetAsync<T>(string url, CancellationToken ct)
@@ -45,7 +44,7 @@ public sealed class OrdersApiClient(HttpClient http)
             {
                 var error = await ReadErrorAsync(response, ct);
 
-                return new ApiResult<T>(false, Message: error.Message);
+                return new ApiResult<T>(false, Message: error.Message, StatusCode: error.StatusCode);
             }
 
             var data = await response.Content.ReadFromJsonAsync<T>(cancellationToken: ct);
@@ -97,25 +96,26 @@ public sealed class OrdersApiClient(HttpClient http)
 
     private static async Task<ApiResult> ReadErrorAsync(HttpResponseMessage response, CancellationToken ct)
     {
-        if (response.StatusCode == HttpStatusCode.NotFound)
-            return new ApiResult(false, "Замовлення не знайдено.");
+        ProblemResponse? problem = null;
 
-        if (response.StatusCode == HttpStatusCode.BadRequest || response.StatusCode == HttpStatusCode.Conflict)
+        try
         {
-            ProblemResponse? problem = null;
-
-            try
-            {
-                problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(cancellationToken: ct);
-            }
-            catch (JsonException) { }
-
-            if (response.StatusCode == HttpStatusCode.BadRequest)
-                return new ApiResult(false, "Дані не пройшли серверну перевірку (400).", problem?.Errors);
-
-            return new ApiResult(false, problem?.Detail ?? "Конфлікт бізнес-правил.");
+            problem = await response.Content.ReadFromJsonAsync<ProblemResponse>(cancellationToken: ct);
+        }
+        catch (JsonException)
+        {
+            return new ApiResult(false, $"Помилка сервера: {(int)response.StatusCode}.", StatusCode: (int)response.StatusCode);
+        }
+        catch (NotSupportedException)
+        {
+            return new ApiResult(false, $"Помилка сервера: {(int)response.StatusCode}.", StatusCode: (int)response.StatusCode);
         }
 
-        return new ApiResult(false, $"Помилка сервера: {(int)response.StatusCode}.");
+        string message = problem?.Detail ?? problem?.Title ?? $"Помилка сервера: {(int)response.StatusCode}.";
+
+        if (problem?.Errors is { Count: > 0 })
+            message = string.Join(" ", problem.Errors.Values.SelectMany(errors => errors));
+
+        return new ApiResult(false, message, problem?.Errors, (int)response.StatusCode);
     }
 }

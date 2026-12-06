@@ -605,37 +605,37 @@ dotnet run --project src/Api --urls http://localhost:5080
 
 | Метод | Маршрут | Призначення | Коди відповіді |
 |---|---|---|---|
-| GET | /api/orders | Список замовлень | 200, 400 |
-| GET | /api/orders/{id} | Отримання замовлення | 200, 404 |
-| POST | /api/orders | Створення замовлення | 201, 400, 409 |
-| PUT | /api/orders/{id} | Оновлення замовлення | 200, 400, 404, 409 |
-| DELETE | /api/orders/{id} | Видалення замовлення | 204, 404 |
-| GET | /api/orders/{id}/total | Загальна сума замовлення | 200, 404 |
+| GET | /api/v1/orders | Список замовлень | 200, 400 |
+| GET | /api/v1/orders/{id} | Отримання замовлення | 200, 404 |
+| POST | /api/v1/orders | Створення замовлення | 201, 400, 409 |
+| PUT | /api/v1/orders/{id} | Оновлення замовлення | 200, 400, 404, 409 |
+| DELETE | /api/v1/orders/{id} | Видалення замовлення | 204, 404 |
+| GET | /api/v1/orders/{id}/total | Загальна сума замовлення | 200, 404 |
 
 ### Приклади curl (PowerShell 7.3+)
 
 Отримання списку:
 
 ```powershell
-curl.exe -i http://localhost:5080/api/orders
+curl.exe -i http://localhost:5080/api/v1/orders
 ```
 
 Створення замовлення:
 
 ```powershell
-curl.exe -i -X POST http://localhost:5080/api/orders -H "Content-Type: application/json" -d '{"customerId":"C-001","lines":[{"productId":"P-001","name":"Mouse","price":500,"quantity":2}]}'
+curl.exe -i -X POST http://localhost:5080/api/v1/orders -H "Content-Type: application/json" -d '{"customerId":"C-001","lines":[{"productId":"P-001","name":"Mouse","price":500,"quantity":2}]}'
 ```
 
 Перевірка валідації:
 
 ```powershell
-curl.exe -i -X POST http://localhost:5080/api/orders -H "Content-Type: application/json" -d '{"customerId":"","lines":[]}'
+curl.exe -i -X POST http://localhost:5080/api/v1/orders -H "Content-Type: application/json" -d '{"customerId":"","lines":[]}'
 ```
 
 Пагінація та пошук:
 
 ```powershell
-curl.exe -i "http://localhost:5080/api/orders?page=1&pageSize=20&search=C-001"
+curl.exe -i "http://localhost:5080/api/v1/orders?page=1&pageSize=20&search=C-001"
 ```
 
 Для перевірки CRUD використовується Scalar або файл `src/Api/Api.http`.

@@ -1,7 +1,8 @@
-using Contracts;
+using System.Text.Json;
 using Api.Endpoints;
 using Api.Errors;
 using Api.Validation;
+using Contracts;
 using Core.Abstractions;
 using FluentValidation;
 using Infrastructure;
@@ -15,6 +16,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
+
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase);
 
 var raw = builder.Configuration.GetConnectionString("AppDb") ?? "Data Source=data/app.db";
 var csb = new SqliteConnectionStringBuilder(raw);

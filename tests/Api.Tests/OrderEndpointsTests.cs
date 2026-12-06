@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
@@ -23,7 +23,7 @@ public class OrderEndpointsTests(WebApplicationFactory<Program> factory) : IClas
             }
         };
 
-        var created = await client.PostAsJsonAsync("/api/orders", request);
+        var created = await client.PostAsJsonAsync("/api/v1/orders", request);
 
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
 
@@ -64,7 +64,7 @@ public class OrderEndpointsTests(WebApplicationFactory<Program> factory) : IClas
     {
         using var client = factory.CreateClient();
 
-        var response = await client.PostAsJsonAsync("/api/orders", new { customerId = "", lines = Array.Empty<object>() });
+        var response = await client.PostAsJsonAsync("/api/v1/orders", new { customerId = "", lines = Array.Empty<object>() });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
 
@@ -83,7 +83,7 @@ public class OrderEndpointsTests(WebApplicationFactory<Program> factory) : IClas
         using var client = factory.CreateClient();
         using var content = new StringContent(json, Encoding.UTF8, "application/json");
 
-        var response = await client.PostAsync("/api/orders", content);
+        var response = await client.PostAsync("/api/v1/orders", content);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -104,12 +104,12 @@ public class OrderEndpointsTests(WebApplicationFactory<Program> factory) : IClas
 
         for (int i = 0; i < 5; i++)
         {
-            var created = await client.PostAsJsonAsync("/api/orders", request);
+            var created = await client.PostAsJsonAsync("/api/v1/orders", request);
 
             Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         }
 
-        var response = await client.PostAsJsonAsync("/api/orders", request);
+        var response = await client.PostAsJsonAsync("/api/v1/orders", request);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
@@ -128,7 +128,7 @@ public class OrderEndpointsTests(WebApplicationFactory<Program> factory) : IClas
             }
         };
 
-        var created = await client.PostAsJsonAsync("/api/orders", request);
+        var created = await client.PostAsJsonAsync("/api/v1/orders", request);
 
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         Assert.NotNull(created.Headers.Location);
@@ -150,7 +150,7 @@ public class OrderEndpointsTests(WebApplicationFactory<Program> factory) : IClas
     {
         using var client = factory.CreateClient();
 
-        var response = await client.GetAsync("/api/orders?page=0&pageSize=200");
+        var response = await client.GetAsync("/api/v1/orders?page=0&pageSize=200");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
