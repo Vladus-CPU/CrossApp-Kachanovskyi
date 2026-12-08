@@ -495,3 +495,10 @@ secrets.json
 bin/
 obj/
 .vs/
+
+/data/*
+!/data/.gitkeep
+!/data/sample.csv
+!/data/sample.json
+!/data/mixed.csv
+!/data/orders.json

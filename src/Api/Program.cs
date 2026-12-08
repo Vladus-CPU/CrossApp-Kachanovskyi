@@ -46,16 +46,17 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+using (var scope = app.Services.CreateScope())
+{
+    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
+}
+
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseCors("web");
 
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("OpenApi:Enabled"))
 {
-    using var scope = app.Services.CreateScope();
-
-    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
-
     app.MapOpenApi();
     app.MapScalarApiReference();
 }
