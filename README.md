@@ -666,7 +666,7 @@ curl.exe -i "http://localhost:5080/api/v1/orders?page=1&pageSize=20&search=C-001
 
 Для перевірки CRUD використовується Scalar або файл `src/Api/Api.http`.
 
-Сховище `EfOrderStore` зареєстровано в DI як Scoped через інтерфейс `IOrderStore`. OpenAPI та Scalar доступні лише в середовищі Development.
+Сховище `EfOrderStore` зареєстровано в DI як Scoped через інтерфейс `IOrderStore`. OpenAPI та Scalar доступні в середовищі `Development` або коли ввімкнено `OpenApi:Enabled`. У Docker Compose цей параметр задано як `OpenApi__Enabled=true`.
 
 ### Додаткові завдання
 
@@ -769,6 +769,88 @@ CORS потрібен для запитів із браузера до Api у р
 ### Список замовлень
 
 ![Список замовлень](screenshots/orders.png)
+
+## Запуск у Docker
+
+Потрібен запущений Docker з підтримкою Compose та Linux-контейнерів. Для багатоплатформної збірки потрібен Buildx. Команди виконуються з кореня CrossApp.
+
+```powershell
+docker compose up --build
+```
+
+Запуск у фоновому режимі:
+
+```powershell
+docker compose up --build -d
+```
+
+За типових портів доступні:
+
+- Базова адреса Api - <http://localhost:8080>
+- Перевірка стану Api - <http://localhost:8080/health>
+- Scalar - <http://localhost:8080/scalar/v1>
+- Список замовлень у Web - <http://localhost:8081/orders>
+
+Для перегляду стану контейнерів, журналів і розмірів образів:
+
+```powershell
+docker compose ps
+docker compose logs -f api
+docker compose logs -f web
+docker images
+```
+
+### Налаштування портів і бази даних
+
+У `.env.example` наведено типові параметри. Щоб змінити їх локально, створіть `.env` із цього зразка, якщо файла ще немає. `.env.example` зберігається в Git, а `.env` залишається локальним.
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+| Змінна | Типове значення | Призначення |
+|---|---|---|
+| `API_PORT` | `8080` | Порт Api на хості |
+| `WEB_PORT` | `8081` | Порт Web на хості |
+| `DB_NAME` | `app.db` | Назва файла SQLite у `./data` |
+
+Якщо порт зайнятий, змініть `API_PORT` або `WEB_PORT` у `.env` і виконайте `docker compose up -d --no-build`. Наприклад, після зміни `API_PORT` на `8090` запити з хоста слід надсилати на `http://localhost:8090`. Внутрішній порт Api залишається `8080`.
+
+| Змінна середовища в Compose | Призначення |
+|---|---|
+| `Api__BaseUrl` | Адреса Api для клієнта Web. `http://api:8080` використовує ім’я сервісу `api` та його внутрішній порт у мережі Compose. |
+| `Cors__WebOrigin` | Дозволене джерело браузерних запитів до Api. Compose формує його з `WEB_PORT`, типово `http://localhost:8081`. |
+| `ConnectionStrings__AppDb` | Рядок підключення EF Core до SQLite. Типово `Data Source=/app/data/app.db`. |
+| `OpenApi__Enabled` | Вмикає OpenAPI та Scalar в Api. У Compose задано `true`. |
+
+Під час запуску Api викликає `Database.Migrate()` і застосовує потрібні міграції EF Core. Bind mount `./data:/app/data` підключає каталог із хоста до контейнера Api. За типових налаштувань файл SQLite зберігається на хості в `./data/app.db`.
+
+```powershell
+docker compose down
+docker compose down -v
+```
+
+`docker compose down` видаляє контейнери та мережу проєкту. Параметр `-v` додатково видаляє іменовані томи, оголошені в Compose, і анонімні томи, підключені до контейнерів. Каталог `./data` підключено через bind mount, тому файл SQLite залишається на хості після обох команд.
+
+### Багатоплатформна збірка та публікація Api
+
+Збірка для `linux/amd64` і `linux/arm64`:
+
+```powershell
+docker buildx build --platform linux/amd64,linux/arm64 -t crossapp-api:lab14 .
+```
+
+Для публікації увійдіть у GitHub Container Registry через `docker login ghcr.io`. У полі пароля використовується персональний токен доступу GitHub із дозволом `write:packages`.
+
+```powershell
+docker buildx build --platform linux/amd64,linux/arm64 -t ghcr.io/vladus-cpu/crossapp-api:lab14 --push .
+```
+
+Пакет `crossapp-api` має статус Private. Для перегляду маніфестів або завантаження образу потрібен авторизований обліковий запис із доступом до пакета. Токен для читання повинен мати дозвіл `read:packages`.
+
+```powershell
+docker buildx imagetools inspect ghcr.io/vladus-cpu/crossapp-api:lab14
+```
 
 ## Форматування та перевірка коду
 
